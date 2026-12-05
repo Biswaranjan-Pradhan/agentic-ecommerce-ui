@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
-import React, { useContext } from "react";
+import { useContext, useId, useState } from "react";
 import Button from "@mui/material/Button";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
@@ -9,10 +9,10 @@ const Header = () => {
   const { user, logOut } = useContext(AuthContext);
   const navigate = useNavigate();
 
-  const id = React.useId();
+  const id = useId();
   const buttonId = `${id}-button`;
   const menuId = `${id}-menu`;
-  const [anchorEl, setAnchorEl] = React.useState(null);
+  const [anchorEl, setAnchorEl] = useState(null);
   const open = Boolean(anchorEl);
 
   const handleClick = (event) => {
@@ -30,12 +30,17 @@ const Header = () => {
     logOut();
     navigate("/signin");
   };
-console.log("Header component rendered. User:", user);
+
   return (
     <header className="flex items-center justify-between bg-gray-800 p-4 text-white">
       <div className="text-2xl font-bold">Agentic Commerce</div>
       <nav aria-label="Main navigation">
         <ul className="flex items-center space-x-4">
+          {user?.role == "ADMIN" && <li>
+            <Link to="/adminpanel" className="mr-4">
+              Admin Pannel
+            </Link>
+          </li>}
           <li>
             <Link to="/" className="mr-4">
               Dashboard
