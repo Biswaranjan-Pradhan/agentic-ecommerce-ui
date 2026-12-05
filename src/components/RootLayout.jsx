@@ -1,6 +1,6 @@
 import { Outlet } from "react-router-dom";
 import Header from "./Header";
-import { AuthProvider } from "../context/AuthContext";
+import { AuthProvider } from "./AuthProvider";
 
 const RootLayout = () => (
   <AuthProvider>

@@ -1,17 +1,96 @@
-import { useContext } from "react";
+import { useContext, useEffect, useReducer, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
 import Button from "@mui/material/Button";
 import ExitToAppIcon from "@mui/icons-material/ExitToApp";
 import { useNavigate } from "react-router-dom";
 
 const UserProfile = () => {
-  const { user, logOut } = useContext(AuthContext);
+  const { user, logOut, updateUser } = useContext(AuthContext);
+  const [isProfileEditable, setIsProfileEditable] = useState(true);
+  const [error, setError] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [success, setSuccess] = useState('');
+  const initialProfileInfo = {
+    firstName: "",
+    lastName: "",
+    email: "",
+    phoneNumber: "",
+    address: ""
+  }
+  const profileReducer = (state, action) => {
+    switch(action.type) {
+      case 'SAVE':
+        return {
+          ...state, [action.field] : action.value
+        };
+      case 'RESET':
+        return action.payload
+      default:
+        return state;
+    }
+  }
+  const [profile, dispatch] = useReducer(profileReducer, initialProfileInfo)
   const navigate = useNavigate();
 
   const handleSignOut = () => {
     logOut();
     navigate("/signin");
   };
+
+  const cancelProfileEdit = () => {
+    setIsProfileEditable(true);
+    setError(false);
+    setSuccess('');
+  }
+
+  useEffect(() => {
+    if(user) {
+      const {firstName, lastName, email, phoneNumber, address} = user;
+      dispatch({
+        type: "RESET",
+        payload: {
+          firstName: firstName ?? '',
+          lastName: lastName ?? '',
+          email: email ?? '',
+          phoneNumber: phoneNumber ?? '',
+          address: address ?? '' 
+        }
+      })
+    }
+  }, [user])
+
+  const handleChange = (event) => {
+    dispatch({
+      type: "SAVE",
+      field: event.target.name,
+      value: event.target.value
+    });
+  }
+
+  const profileUpdateHandler = async () => {
+    
+    try {
+      const updateResponse = await fetch(`api/v1/users/update/user/details`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token")}`
+        },
+        body: JSON.stringify(profile)
+      });
+      const data = await updateResponse.json();
+
+      if(!updateResponse.ok) {
+        throw new Error(data.message);
+      }
+      updateUser(data.data);
+      setSuccess("Profile update successfully");
+    } catch(error) {
+      setError(error instanceof Error ? error.message : "Unable to update profile")
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <section className="mx-auto max-w-8xl p-6">
@@ -39,7 +118,13 @@ const UserProfile = () => {
           </div>
         </div>
         <div className="col-span-8">
-          <h2 className="mb-6 text-xl font-bold text-gray-600">Profile Info</h2>
+          <div className="flex justify-between">
+            <h2 className="mb-6 text-xl font-bold text-gray-600">Profile Info</h2>
+            <div 
+              className="text-blue-500 :hover cursor-pointer"
+              onClick={() => setIsProfileEditable(false)}
+            >Edit Profile</div>
+          </div>
           <form>
             <div className="grid grid-cols-12 gap-4">
               <div className="col-span-6">
@@ -47,8 +132,10 @@ const UserProfile = () => {
                 <input
                   type="text"
                   className="border border-gray-300 rounded px-3 py-2 w-full"
-                  value={user?.firstName}
-                  onChange={() => {}}
+                  value={profile?.firstName}
+                  name="firstName"
+                  onChange={handleChange}
+                  disabled={isProfileEditable}
                 />
               </div>
               <div className="col-span-6">
@@ -56,8 +143,10 @@ const UserProfile = () => {
                 <input
                   type="text"
                   className="border border-gray-300 rounded px-3 py-2 w-full"
-                  value={user?.lastName}
-                  onChange={() => {}}
+                  value={profile?.lastName}
+                  name="lastName"
+                  onChange={handleChange}
+                  disabled={isProfileEditable}
                 />
               </div>
             </div>
@@ -65,10 +154,12 @@ const UserProfile = () => {
                 <div className="col-span-6">
                     <label>Email</label>
                     <input
-                        type="email"
-                        className="border border-gray-300 rounded px-3 py-2 w-full"
-                        value={user?.email}
-                        onChange={() => {}}
+                      type="email"
+                      className="border border-gray-300 rounded px-3 py-2 w-full"
+                      value={profile?.email}
+                      name="email"
+                      onChange={handleChange}
+                      disabled={isProfileEditable}
                     />
                 </div>
             </div>
@@ -76,10 +167,12 @@ const UserProfile = () => {
                 <div className="col-span-6">
                     <label>Mobile Number</label>
                     <input
-                        type="text"
-                        className="border border-gray-300 rounded px-3 py-2 w-full"
-                        value={user?.phoneNumber}
-                        onChange={() => {}}
+                      type="text"
+                      className="border border-gray-300 rounded px-3 py-2 w-full"
+                      value={profile?.phoneNumber}
+                      name="phoneNumber"
+                      onChange={handleChange}
+                      disabled={isProfileEditable}
                     />
                 </div>
             </div>
@@ -87,13 +180,26 @@ const UserProfile = () => {
                 <div className="col-span-6">
                     <label>Address</label>
                     <input
-                        type="text"
-                        className="border border-gray-300 rounded px-3 py-2 w-full"
-                        value={user?.address}
-                        onChange={() => {}}
+                      type="text"
+                      className="border border-gray-300 rounded px-3 py-2 w-full"
+                      value={profile?.address}
+                      name="address"
+                      onChange={handleChange}
+                      disabled={isProfileEditable}
                     />
                 </div>
             </div>
+            {!isProfileEditable && <div className="grid grid-cols-12 gap-4 mt-8" >
+                <div className="col-span-4">
+                    <Button variant="contained" disabled={isSubmitting} onClick={profileUpdateHandler}>Save Profile</Button>
+                </div>
+                <div className="col-span-4">
+                    <Button variant="outlined" onClick={cancelProfileEdit}>Cancel</Button>
+                </div>
+            </div>}
+
+            <p className="text-sm text-red-500 text-left mt-4"> {error && <p role="alert">{error}</p>}</p>
+            {success && <p role="status">{success}</p>}
           </form>
         </div>
       </div>

@@ -6,6 +6,7 @@ import RootLayout from "../components/RootLayout";
 import { NotFoundPage, RouteErrorPage } from "../components/ErrorPage";
 import UserProfile from "../components/UserProfile";
 import ProtectedRoute from "./Protectedroute";
+import AdminProtectedRoute from "./AdminProtectedRoute";
 
 const router = createBrowserRouter([
     {
@@ -16,6 +17,10 @@ const router = createBrowserRouter([
             {
                 index: true,
                 Component: Dashboard
+            },
+            {
+                path: "adminpanel",
+                Component: AdminProtectedRoute
             },
             {
                 path: "signup",

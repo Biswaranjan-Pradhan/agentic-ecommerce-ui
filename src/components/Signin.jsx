@@ -34,7 +34,7 @@ const Signin = () => {
       logIn(loginData.user);
       setEmailId("");
       setPassword("");
-      navigate("/");
+      navigate(loginData.user.role === "ADMIN" ? "/adminpanel" : "/");
     } catch (error) {
       setErrorMessage(
         error instanceof Error
